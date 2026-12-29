@@ -1,4 +1,13 @@
+// ============================================================
+// الاختبارات: كود يفحص التطبيق تلقائيًا بدل تجربة كل شيء باليد.
+// التشغيل:  flutter test
+// كل اختبار ثلاث خطوات: نجهز بيانات، ننفذ عملية، ثم expect تقارن النتيجة بالمتوقع.
+//   test         يفحص المنطق فقط
+//   testWidgets  يفتح الواجهة ويضغط أزرارها كأنه مستخدم
+// ============================================================
+
 import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -16,11 +25,20 @@ void main() {
   late Shelf s;
   late Book novel, card;
 
+  // setUp تعمل قبل كل اختبار، فيبدأ كل اختبار ببيانات نظيفة.
   setUp(() {
     SharedPreferences.setMockInitialValues({});
+    // نثبت التاريخ حتى لا تختلف النتيجة من يوم إلى آخر.
     now = DateTime(2026, 12, 27, 20);
     s = Shelf(now: () => now);
-    novel = Book(id: 'a', title: 'الأجنحة المتكسرة', author: 'جبران خليل جبران', category: 'رواية', chapters: const [Chapter('١', 100), Chapter('٢', 300)]);
+    // كتابان تجريبيان صغيران: رواية مجانية وبطاقة من الدليل.
+    novel = Book(
+      id: 'a',
+      title: 'الأجنحة المتكسرة',
+      author: 'جبران خليل جبران',
+      category: 'رواية',
+      chapters: const [Chapter('١', 100), Chapter('٢', 300)],
+    );
     card = Book(id: 'c0', title: 'فن الطبخ', author: 'مؤلف', category: 'أسرة وأطفال');
     s.setBooks([novel], [card]);
   });
@@ -102,7 +120,13 @@ void main() {
     expect(t.places['a']!.offset, 7);
   });
   test('صيغ العدد بالعربي', () {
-    expect([1, 2, 7, 11, 103].map((n) => unit(n, 'كتاب واحد', 'كتابان', 'كتب', 'كتابًا')), ['كتاب واحد', 'كتابان', '7 كتب', '11 كتابًا', '103 كتب']);
+    expect([1, 2, 7, 11, 103].map((n) => unit(n, 'كتاب واحد', 'كتابان', 'كتب', 'كتابًا')), [
+      'كتاب واحد',
+      'كتابان',
+      '7 كتب',
+      '11 كتابًا',
+      '103 كتب',
+    ]);
     expect(minutesText(60), 'ساعة');
   });
 
@@ -114,12 +138,24 @@ void main() {
     for (final b in f.free) {
       final texts = await Shelf.chaptersOf(b);
       expect(texts.map((t) => t.length), b.chapters.map((c) => c.length), reason: b.title);
-      expect(texts.any((t) => RegExp(r'[{}\[\]<>|]|={2,}|&#').hasMatch(t)), isFalse, reason: 'بقايا رموز في ${b.title}');
+      expect(
+        texts.any((t) => RegExp(r'[{}\[\]<>|]|={2,}|&#').hasMatch(t)),
+        isFalse,
+        reason: 'بقايا رموز في ${b.title}',
+      );
       expect((await rootBundle.load(b.cover!)).lengthInBytes, greaterThan(5000));
     }
     expect(f.sections.keys.where((c) => !icons.containsKey(c)), isEmpty);
-    expect((await Shelf.chaptersOf(f.book('ajniha')!)).any((t) => t.contains('سلمى كرامة هي التي علمتني عبادة الجمال بجمالها')), isTrue);
-    expect((await Shelf.chaptersOf(f.book('kalila')!)).any((t) => t.contains('والعقل مكتسب بالتجارب والأدب')), isTrue);
+    expect(
+      (await Shelf.chaptersOf(f.book('ajniha')!))
+          .any((t) => t.contains('سلمى كرامة هي التي علمتني عبادة الجمال بجمالها')),
+      isTrue,
+    );
+    expect(
+      (await Shelf.chaptersOf(f.book('kalila')!))
+          .any((t) => t.contains('والعقل مكتسب بالتجارب والأدب')),
+      isTrue,
+    );
   });
   test('تقسيم الصفحات يغطي النص كاملًا وكل صفحة تتسع في الشاشة', () async {
     TestWidgetsFlutterBinding.ensureInitialized();
@@ -135,7 +171,11 @@ void main() {
           for (var i = 0; i < p.length; i++) {
             final end = i + 1 < p.length ? p[i + 1] : text.length;
             expect(end, greaterThan(p[i]));
-            final t = TextPainter(text: TextSpan(text: text.substring(p[i], end).trimRight(), style: style), textDirection: TextDirection.rtl, textAlign: TextAlign.justify)..layout(maxWidth: 320);
+            final t = TextPainter(
+              text: TextSpan(text: text.substring(p[i], end).trimRight(), style: style),
+              textDirection: TextDirection.rtl,
+              textAlign: TextAlign.justify,
+            )..layout(maxWidth: 320);
             expect(t.height, lessThanOrEqualTo(size.height + 1), reason: '$id خط $font صفحة $i');
           }
         }

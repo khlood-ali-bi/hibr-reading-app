@@ -26,6 +26,8 @@ flutter pub get
 flutter run
 ```
 
+The code is commented in Arabic, and [شرح الكود.md](شرح%20الكود.md) explains how it works, file by file.
+
 `flutter test` runs the tests. The `docs` folder is the built web version.
 
 ## Sources
